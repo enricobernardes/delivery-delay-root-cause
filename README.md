@@ -1,62 +1,42 @@
 # Atraso na entrega: 88% dos dias de atraso acontecem depois que o vendedor postou
 
-Em 96 mil pedidos reais, atrasar derruba a nota do cliente de **4,29 para 2,27**. A reação natural é cobrar o vendedor, mas só **12%** dos dias de atraso já existiam na postagem.
+Na obra, antes de apontar o culpado pelo estouro, eu perguntava se foi o preço ou a quantidade. Aqui a pergunta é a mesma, com 96 mil pedidos reais de um marketplace: **quando atrasa, eu cobro o vendedor, troco a transportadora ou mudo o prazo que prometo?**
+
+Só 6,8% dos pedidos atrasam (6.533 de 96.469), mas a nota do cliente cai de **4,29 para 2,27**, e 62% dos atrasados dão nota 1 ou 2.
 
 ![Resultado](images/hero.png)
 
-## Problema
-Quando a entrega atrasa, alguém é cobrado, e nem sempre é quem causou. **Eu cobro o vendedor, troco a transportadora ou mudo o prazo que prometo?** Na obra eu fazia a mesma pergunta antes de apontar o culpado pelo estouro: era o preço ou a quantidade?
+## Suspeito 1: o vendedor
+É quem leva a culpa primeiro. Só que **72% dos pedidos atrasados foram postados no prazo**, e dos dias de atraso só **12%** já existiam na postagem.
 
-## Dados
-- **Fonte:** [olist/work-at-olist-data](https://github.com/olist/work-at-olist-data). **Dados reais** e anonimizados de um marketplace brasileiro, de 2016 a 2018.
-- **Recorte:** 96.469 pedidos entregues, com data de postagem e de entrega.
+Postar tarde pesa, o risco de atrasar sobe de 5,4% para 20,8%. Mas isso está concentrado, **83 vendedores (2,8%)** respondem por metade das postagens atrasadas. É conversa com 83, não regra nova para 3 mil.
 
-| Termo | Significado |
-|---|---|
-| Atrasou | Chegou depois do dia prometido ao cliente |
-| Postou tarde | O vendedor entregou à transportadora depois do prazo dele |
-| Rota | Estado do vendedor → estado do cliente |
-| P95 | Prazo que 95% dos pedidos da rota cumpriram |
+## Suspeito 2: a rota
+SP → RJ atrasa **14,1%**, três vezes SP → SP, e sozinha soma 18% dos atrasos. O prazo prometido não acompanha essa diferença.
 
-## Abordagem
-1. **SQL (DuckDB):** um pedido por linha, com CTE, `ROW_NUMBER()` para a última avaliação e soma acumulada para a curva ABC dos vendedores.
-2. **Separar os dias de atraso:** o que já existia na postagem é do vendedor, o resto aconteceu depois.
-3. **Teste do prazo por rota:** P95 calculado com 2017 e testado em 2018.
-4. **Comparação justa:** dar a mesma quantidade média de dias extras para todos, sem olhar rota.
+## Suspeito 3: o prazo prometido
+E se o prazo aprendesse com a rota? A régua nova promete o que 95% dos pedidos daquela rota cumpriram. Foi calculada com 2017 e testada em 2018, para não corrigir a prova com o próprio gabarito.
 
-## Resultados
-| Pergunta | Resultado |
-|---|---|
-| Quanto atrasa | 6,8% dos pedidos (6.533) |
-| Quanto custa | Nota de 4,29 para 2,27; 62% dos atrasados dão nota 1 ou 2 |
-| Onde nasce | 72% dos atrasados foram postados no prazo; **88% dos dias** vêm depois da postagem |
-| Vendedores | 83 (2,8%) concentram metade das postagens atrasadas |
-| Rotas | SP → RJ atrasa 14,1%, três vezes SP → SP, e soma 18% dos atrasos |
-
-| Régua de prazo, testada em 2018 | Prazo médio | Atraso | SP → RJ, prazo | SP → RJ, atraso |
+| Régua, testada em 2018 | Prazo médio | Atraso | SP → RJ, prazo | SP → RJ, atraso |
 |---|---|---|---|---|
 | Atual | 23,4 dias | 7,7% | 28,7 | 15,8% |
 | Mesmos dias extras para todos | 25,7 dias | 6,0% | 31,0 | 13,8% |
-| **Por rota (P95)** | 25,7 dias | **5,3%** | 37,0 | **7,5%** |
+| **Por rota** | 25,7 dias | **5,3%** | 37,0 | **7,5%** |
 
-## Conclusão
-Cobrar todos os vendedores ataca 12% do problema. O prazo por rota ajuda, mas a maior parte da melhora vem simplesmente de prometer mais dias. O ganho de verdade está nas rotas difíceis, como SP → RJ.
+A linha do meio é a mais importante. Sem ela, parece que a régua por rota derrubou o atraso de 7,7% para 5,3%. Com ela, dá para ver que **a maior parte da melhora vem só de prometer mais dias**. Aprender com a rota vale 0,7 ponto no geral, e muito em SP → RJ.
 
-## Limitações
-- Os 88% juntam transporte lento e prazo mal calculado. Separar os dois exige rastreio por etapa.
-- Prometer mais dias pode vender menos, e a base não mostra quem desistiu da compra.
+## Veredito
+Cobrar todos os vendedores ataca 12% do problema. Eu falaria com os 83, mudaria o prazo só nas rotas difíceis e mediria se vender com prazo maior espanta cliente.
+
+## O que ficou sem resposta
+- Os 88% juntam transporte lento e prazo mal calculado. Para separar os dois, falta rastreio por etapa.
+- A base não mostra quem desistiu da compra por causa do prazo. Só um teste em poucas rotas, com grupo de controle, responde.
 - Parte dos pedidos de dezembro de 2017 só foi entregue em janeiro, e entrou no cálculo da régua.
 
-## Próximos passos
-- Testar o prazo maior em poucas rotas, com grupo de controle, medindo venda e nota
-- Prazo por pedido, com rota, época, peso e categoria
-- Painel com as rotas e os 83 vendedores
+## Para rodar
+`delivery_delay.ipynb` abre no Google Colab ("Executar tudo", os dados baixam sozinhos). `python -m pytest -q` confere os números deste texto, usando o SQL do próprio notebook.
 
-## Tecnologias
-SQL (DuckDB) · Python (pandas, matplotlib) · IA
-
-## Como rodar
-Abra `delivery_delay.ipynb` no Google Colab e clique em "Executar tudo". Os dados são baixados na primeira execução.
+Dados: [olist/work-at-olist-data](https://github.com/olist/work-at-olist-data), reais e anonimizados, 2016 a 2018. SQL no DuckDB, com CTE, `ROW_NUMBER` e soma acumulada. Python para o teste da régua e os gráficos.
 
 ---
 *Construído com apoio de IA; a pergunta de negócio, as decisões e as conclusões são minhas.*
